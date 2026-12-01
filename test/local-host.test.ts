@@ -19,6 +19,8 @@ test("local hosts", () => {
 		"http://[::1]/",
 		"http://[fe80::1]/",
 		"http://[fd12:3456::1]/",
+		"http://[::ffff:192.168.1.1]/",
+		"http://[::ffff:127.0.0.1]/",
 	]) {
 		assert.ok(isLocalHost(host(url)), url);
 	}
@@ -32,6 +34,7 @@ test("public hosts", () => {
 		"http://192.169.0.1/",
 		"http://[2001:db8::1]/",
 		"http://[fe8::1]/",
+		"http://[::ffff:8.8.8.8]/",
 	]) {
 		assert.ok(!isLocalHost(host(url)), url);
 	}
