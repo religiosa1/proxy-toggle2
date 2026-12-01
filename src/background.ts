@@ -34,8 +34,7 @@ function scopeKey(windowId: WindowId | undefined, incognito: boolean): ScopeKey 
 	if (config.toggleScope === "global") {
 		return "global";
 	}
-	// tab-less requests in window scope fall back to the split keys,
-	// per-window attribution for them would need originUrl heuristics
+	// tab-less requests in window scope are handled by anyWindowEnabled in proxyFor
 	if (config.toggleScope === "window" && windowId !== undefined) {
 		return windowId;
 	}
@@ -47,6 +46,24 @@ function isEnabled(key: ScopeKey, incognito: boolean): boolean {
 		return config.enabled;
 	}
 	return scopedState.get(key) ?? (incognito && config.autoEnablePrivate);
+}
+
+/**
+ * Window scope can't attribute tab-less requests (service workers, beacons after tab close),
+ * so they're proxied if any window of the same kind is, failing closed instead of leaking the real IP.
+ */
+function anyWindowEnabled(incognito: boolean): boolean {
+	if (incognito) {
+		return privateWindows.values().some((w) => isEnabled(w, true));
+	}
+	// regular windows default to off, so only explicit toggles matter
+	// return scopedState.entries().some(([key, on]) => on && key !== "private" && !privateWindows.has(key));
+	for (const [key, on] of scopedState) {
+		if (on && key !== "private" && !privateWindows.has(key)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 async function setEnabled(key: ScopeKey, enabled: boolean): Promise<void> {
@@ -112,6 +129,9 @@ async function proxyFor(details: browser.proxy._OnRequestDetails): Promise<Proxy
 	}
 	const incognito = details.incognito ?? false;
 	const wId = await getTabWindow(details.tabId);
+	if (config.toggleScope === "window" && wId === undefined) {
+		return anyWindowEnabled(incognito) ? config.proxySettings : DIRECT;
+	}
 	const key = scopeKey(wId, incognito);
 	if (isEnabled(key, incognito)) {
 		return config.proxySettings;
