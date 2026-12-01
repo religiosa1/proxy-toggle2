@@ -14,7 +14,9 @@ Source code: https://github.com/religiosa1/proxy-toggle2
 - The toolbar icon disappeared on dark themes.
 - The toggle was global only: there was no way to proxy one window and keep another direct.
 - The extension hasn't been updated in 7 years and accumulated some deprecations over the years.
-- Some bugs are fixed, e.g. IPv6 hosts skip the proxy, keyboard shortcut conflicts, etc.
+- Some bugs required attention, e.g. IPv6 hosts skip the proxy, keyboard shortcut conflicts, etc.
+
+See the full list of changes in the [CHANGELOG](https://github.com/religiosa1/proxy-toggle2/blob/main/CHANGELOG.md).
 
 ## Features
 
@@ -30,18 +32,38 @@ Source code: https://github.com/religiosa1/proxy-toggle2
 - Configurable keyboard shortcut, `Alt+Shift+P` by default. Change it in the extension settings,
   or in Add-ons and themes → ⚙ → Manage Extension Shortcuts.
 
-## Building
+## Development
 
 Requires Node.js 22.18 or newer.
 
 ```sh
 npm ci
-npm run build     # unpacked extension in dist/
-npm run package   # zip for AMO in web-ext-artifacts/
+npm run build       # unpacked extension in dist/
+npm run package     # zip for AMO in web-ext-artifacts/
+npm test
+npm run typecheck
+npm run lint        # Biome + web-ext lint
+npm run format
 ```
 
-Other scripts: `npm start` (run in a temporary Firefox profile), `npm test`, `npm run typecheck`,
-`npm run lint`, `npm run format`.
+### Testing in Firefox
+
+- `npm start` builds the extension and runs it in a temporary Firefox profile, so your own profile isn't
+  touched. It reloads when `dist/` changes: run `npm run build` in another terminal after editing.
+- Or load it into your own profile until the next restart: `npm run build`, open
+  `about:debugging#/runtime/this-firefox`, "Load Temporary Add-on…", pick `dist/manifest.json`.
+- Background script console: `about:debugging` → the extension → Inspect.
+- Private windows: Add-ons and themes → Proxy Toggle 2 → "Run in Private Windows" → Allow
+  (the temporary profile forgets this on every run).
+
+For a local SOCKS5 proxy to test against, given SSH access to any host:
+
+```sh
+ssh -N -D 1080 user@some-host
+```
+
+Then set type SOCKS5, host `127.0.0.1`, port `1080` and enable Remote DNS. A "what's my IP" site should show
+your own IP with the proxy off and the host's IP with it on.
 
 ## License
 

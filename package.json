@@ -1,6 +1,6 @@
 {
 	"name": "proxy-toggle2",
-	"version": "1.0.0",
+	"version": "2.0.0",
 	"description": "Firefox extension: toggle between direct connection and a proxy, globally or per window",
 	"scripts": {
 		"build": "rm -rf dist && esbuild src/background.ts src/settings.ts --bundle --target=firefox140 --outdir=dist && cp src/manifest.json src/settings.html src/settings.css dist/ && cp -r src/icons dist/",
