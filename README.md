@@ -20,8 +20,10 @@ Source code: https://github.com/religiosa1/proxy-toggle2
 
 - HTTP, HTTPS, SOCKS4 and SOCKS5 proxies, with optional authentication (HTTP/HTTPS only: Firefox
   doesn't ask extensions for SOCKS credentials) and remote DNS for SOCKS.
-- Toggle scope: all windows, or the current window only.
-- Enable the proxy automatically in private windows, while normal windows stay direct.
+- Toggle scope: all windows (as in the original), regular and private windows separately, or each window
+  separately.
+- Enable the proxy by default in private windows, while regular windows stay direct (not available with the
+  "all windows" scope).
   Firefox requires allowing the extension to run in private windows for this:
   Add-ons and themes → Proxy Toggle 2 → "Run in Private Windows" → Allow.
 - Skip the proxy for local hosts (LAN IPs, `localhost`, `*.local`, dotless names).

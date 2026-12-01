@@ -30,7 +30,9 @@ function isSocks(): boolean {
 
 async function updateDependentFields(): Promise<void> {
 	dnsRow.hidden = !isSocks();
-	privateWarning.hidden = !fields.autoPrivate.checked || (await browser.extension.isAllowedIncognitoAccess());
+	fields.autoPrivate.disabled = fields.scope.value === "global";
+	privateWarning.hidden =
+		fields.autoPrivate.disabled || !fields.autoPrivate.checked || (await browser.extension.isAllowedIncognitoAccess());
 }
 
 async function save(): Promise<void> {

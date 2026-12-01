@@ -20,7 +20,7 @@ type ScopeKey = WindowId | "global" | "private";
 let config: Config;
 let ready: Promise<void> = reloadConfig();
 
-/** Toggle state of individual windows (window scope) and of the private session (global scope). */
+/** Toggle state of individual windows and of the private session; absent means the default. */
 const scopedState = new Map<WindowId | "private", boolean>();
 /** Proxy requests only carry tabId, so we track which window each tab is in. */
 const tabWindows = new Map<number, WindowId>();
@@ -31,15 +31,15 @@ async function reloadConfig(): Promise<void> {
 }
 
 function scopeKey(windowId: WindowId | undefined, incognito: boolean): ScopeKey {
-	// tab-less requests in window scope fall back to the global/private key,
+	if (config.toggleScope === "global") {
+		return "global";
+	}
+	// tab-less requests in window scope fall back to the split keys,
 	// per-window attribution for them would need originUrl heuristics
 	if (config.toggleScope === "window" && windowId !== undefined) {
 		return windowId;
 	}
-	if (incognito && config.autoEnablePrivate) {
-		return "private";
-	}
-	return "global";
+	return incognito ? "private" : "global";
 }
 
 function isEnabled(key: ScopeKey, incognito: boolean): boolean {
@@ -58,14 +58,21 @@ async function setEnabled(key: ScopeKey, enabled: boolean): Promise<void> {
 	}
 }
 
-async function updateButton(windowId: WindowId, incognito: boolean): Promise<void> {
+function getOperationState(windowId: WindowId, incognito: boolean) {
 	const configured = isConfigured(config.proxySettings);
-	const on = configured && isEnabled(scopeKey(windowId, incognito), incognito);
-	const state = !configured ? "not configured" : on ? "using proxy" : "direct";
+	if (!configured) {
+		return "not configured";
+	}
+	const on = isEnabled(scopeKey(windowId, incognito), incognito);
+	return on ? "using proxy" : "direct";
+}
+
+async function updateButton(windowId: WindowId, incognito: boolean): Promise<void> {
+	const state = getOperationState(windowId, incognito);
 	await Promise.all([
 		browser.browserAction.setIcon({
 			windowId,
-			path: on ? "icons/proxy-on.svg" : "icons/proxy-off.svg",
+			path: state === "using proxy" ? "icons/proxy-on.svg" : "icons/proxy-off.svg",
 		}),
 		browser.browserAction.setTitle({
 			windowId,
@@ -105,8 +112,11 @@ async function proxyFor(details: browser.proxy._OnRequestDetails): Promise<Proxy
 	}
 	const incognito = details.incognito ?? false;
 	const wId = await getTabWindow(details.tabId);
-	const sk = scopeKey(wId, incognito);
-	return isEnabled(sk, incognito) ? config.proxySettings : DIRECT;
+	const key = scopeKey(wId, incognito);
+	if (isEnabled(key, incognito)) {
+		return config.proxySettings;
+	}
+	return DIRECT;
 }
 
 /** Request ids we already answered; a repeated challenge means wrong credentials. */

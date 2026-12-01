@@ -1,7 +1,8 @@
 export const PROXY_TYPES = ["direct", "http", "https", "socks", "socks4"] as const;
 export type ProxyType = (typeof PROXY_TYPES)[number];
 
-export const TOGGLE_SCOPES = ["global", "window"] as const;
+/** global: one toggle for every window; split: regular and private windows toggle separately; window: each window. */
+export const TOGGLE_SCOPES = ["global", "split", "window"] as const;
 export type ToggleScope = (typeof TOGGLE_SCOPES)[number];
 
 /** Shape matches proxy.ProxyInfo, so it can be returned from proxy.onRequest as is. */
@@ -19,6 +20,7 @@ export interface Config {
 	proxySettings: ProxySettings;
 	skipLocal: boolean;
 	toggleScope: ToggleScope;
+	/** Default state of private windows; global scope ignores it. */
 	autoEnablePrivate: boolean;
 	/** Toggle state in global scope. */
 	enabled: boolean;
