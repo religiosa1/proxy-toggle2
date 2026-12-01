@@ -18,21 +18,12 @@ function isLocalIPv4(host: string): boolean {
 	if (!match) {
 		return false;
 	}
-	const [a, b, c, d] = match.slice(1).map(Number) as [
-		number,
-		number,
-		number,
-		number,
-	];
+	const [a, b, c, d] = match.slice(1).map(Number) as [number, number, number, number];
 	if (a > 255 || b > 255 || c > 255 || d > 255) {
 		return false;
 	}
 	return (
-		a === 10 ||
-		a === 127 ||
-		(a === 172 && b >= 16 && b <= 31) ||
-		(a === 192 && b === 168) ||
-		(a === 169 && b === 254) // link-local
+		a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) // link-local
 	);
 }
 

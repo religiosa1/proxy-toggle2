@@ -1,10 +1,4 @@
-export const PROXY_TYPES = [
-	"direct",
-	"http",
-	"https",
-	"socks",
-	"socks4",
-] as const;
+export const PROXY_TYPES = ["direct", "http", "https", "socks", "socks4"] as const;
 export type ProxyType = (typeof PROXY_TYPES)[number];
 
 export const TOGGLE_SCOPES = ["global", "window"] as const;
@@ -46,7 +40,6 @@ export const DEFAULT_CONFIG: Config = {
 };
 
 export async function loadConfig(): Promise<Config> {
-	// ponytail: trusts storage shape, we're its only writer
 	return (await browser.storage.local.get(DEFAULT_CONFIG)) as Config;
 }
 
@@ -54,9 +47,6 @@ export function isConfigured(proxy: ProxySettings): boolean {
 	return proxy.type !== "direct" && proxy.host !== "" && proxy.port > 0;
 }
 
-export function includes<T extends string>(
-	values: readonly T[],
-	value: string,
-): value is T {
+export function includes<T extends string>(values: readonly T[], value: string): value is T {
 	return (values as readonly string[]).includes(value);
 }

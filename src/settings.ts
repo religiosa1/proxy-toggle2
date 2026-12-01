@@ -1,10 +1,4 @@
-import {
-	type Config,
-	includes,
-	loadConfig,
-	PROXY_TYPES,
-	TOGGLE_SCOPES,
-} from "./config.ts";
+import { type Config, includes, loadConfig, PROXY_TYPES, TOGGLE_SCOPES } from "./config.ts";
 
 function element<T extends HTMLElement>(id: string, type: new () => T): T {
 	const el = document.getElementById(id);
@@ -36,9 +30,7 @@ function isSocks(): boolean {
 
 async function updateDependentFields(): Promise<void> {
 	dnsRow.hidden = !isSocks();
-	privateWarning.hidden =
-		!fields.autoPrivate.checked ||
-		(await browser.extension.isAllowedIncognitoAccess());
+	privateWarning.hidden = !fields.autoPrivate.checked || (await browser.extension.isAllowedIncognitoAccess());
 }
 
 async function save(): Promise<void> {
@@ -48,9 +40,7 @@ async function save(): Promise<void> {
 		proxySettings: {
 			type: includes(PROXY_TYPES, type) ? type : "direct",
 			host: fields.host.value.trim(),
-			port: Number.isNaN(fields.port.valueAsNumber)
-				? 0
-				: fields.port.valueAsNumber,
+			port: Number.isNaN(fields.port.valueAsNumber) ? 0 : fields.port.valueAsNumber,
 			username: fields.username.value,
 			password: fields.password.value,
 			proxyDNS: isSocks() && fields.dns.checked,
@@ -79,9 +69,7 @@ async function restore(): Promise<void> {
 
 async function showShortcut(): Promise<void> {
 	const commands = await browser.commands.getAll();
-	shortcut.textContent =
-		commands.find((c) => c.name === "_execute_browser_action")?.shortcut ||
-		"not set";
+	shortcut.textContent = commands.find((c) => c.name === "_execute_browser_action")?.shortcut || "not set";
 }
 
 // text inputs fire "change" on blur or Enter, so this covers every field
@@ -90,9 +78,7 @@ form.addEventListener("change", async () => {
 	await save();
 });
 form.addEventListener("submit", (e) => e.preventDefault());
-element("changeshortcut", HTMLButtonElement).addEventListener("click", () =>
-	browser.commands.openShortcutSettings(),
-);
+element("changeshortcut", HTMLButtonElement).addEventListener("click", () => browser.commands.openShortcutSettings());
 // shortcut may have been changed in the other tab
 window.addEventListener("focus", showShortcut);
 

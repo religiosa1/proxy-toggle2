@@ -1,31 +1,37 @@
-import {
-	type Config,
-	isConfigured,
-	loadConfig,
-	type ProxySettings,
-} from "./config.ts";
+import { type Config, isConfigured, loadConfig, type ProxySettings } from "./config.ts";
 import { isLocalHost } from "./local-host.ts";
 
 const DIRECT = { type: "direct" } as const;
 
+type WindowId = number & {
+	readonly [WindowIdBrand]: typeof WindowIdBrand;
+};
+declare const WindowIdBrand: unique symbol;
+
+function windowId(wId: number): WindowId;
+function windowId(wId: number | undefined): WindowId | undefined;
+function windowId(wId: number | undefined): WindowId | undefined {
+	return wId as WindowId;
+}
+
 /** "global" lives in config.enabled; others are per session and never persisted. */
-type ScopeKey = number | "global" | "private";
+type ScopeKey = WindowId | "global" | "private";
 
 let config: Config;
-let ready = reloadConfig();
+let ready: Promise<void> = reloadConfig();
 
 /** Toggle state of individual windows (window scope) and of the private session (global scope). */
-const scopedState = new Map<number | "private", boolean>();
+const scopedState = new Map<WindowId | "private", boolean>();
 /** Proxy requests only carry tabId, so we track which window each tab is in. */
-const tabWindows = new Map<number, number>();
-const privateWindows = new Set<number>();
+const tabWindows = new Map<number, WindowId>();
+const privateWindows = new Set<WindowId>();
 
 async function reloadConfig(): Promise<void> {
 	config = await loadConfig();
 }
 
-function scopeKey(windowId: number | undefined, incognito: boolean): ScopeKey {
-	// ponytail: tab-less requests in window scope fall back to the global/private key,
+function scopeKey(windowId: WindowId | undefined, incognito: boolean): ScopeKey {
+	// tab-less requests in window scope fall back to the global/private key,
 	// per-window attribution for them would need originUrl heuristics
 	if (config.toggleScope === "window" && windowId !== undefined) {
 		return windowId;
@@ -52,10 +58,7 @@ async function setEnabled(key: ScopeKey, enabled: boolean): Promise<void> {
 	}
 }
 
-async function updateButton(
-	windowId: number,
-	incognito: boolean,
-): Promise<void> {
+async function updateButton(windowId: WindowId, incognito: boolean): Promise<void> {
 	const configured = isConfigured(config.proxySettings);
 	const on = configured && isEnabled(scopeKey(windowId, incognito), incognito);
 	const state = !configured ? "not configured" : on ? "using proxy" : "direct";
@@ -74,30 +77,36 @@ async function updateButton(
 async function updateAllButtons(): Promise<void> {
 	const windows = await browser.windows.getAll();
 	await Promise.all(
-		windows.map((w) =>
-			w.id === undefined ? undefined : updateButton(w.id, w.incognito),
-		),
+		windows.map((w) => {
+			const wId = windowId(w.id);
+			return wId === undefined ? undefined : updateButton(wId, w.incognito);
+		}),
 	);
 }
 
-async function proxyFor(
-	details: browser.proxy._OnRequestDetails,
-): Promise<ProxySettings | typeof DIRECT> {
+async function getTabWindow(tabId: number): Promise<WindowId | undefined> {
+	if (tabId === -1) {
+		return undefined;
+	}
+	const twId = tabWindows.get(tabId);
+	// NOTE: drags between windows keep the cache current via tabs.onAttached;
+	// tabs.get covers tabs opened before our listeners caught up
+	if (twId != null) {
+		return twId;
+	}
+	const tab = await browser.tabs.get(tabId).catch(() => undefined);
+	return windowId(tab?.windowId);
+}
+
+async function proxyFor(details: browser.proxy._OnRequestDetails): Promise<ProxySettings | typeof DIRECT> {
 	await ready;
 	if (config.skipLocal && isLocalHost(new URL(details.url).hostname)) {
 		return DIRECT;
 	}
 	const incognito = details.incognito ?? false;
-	let windowId: number | undefined;
-	if (details.tabId !== -1) {
-		// tabs.get covers tabs opened before our listeners caught up
-		windowId =
-			tabWindows.get(details.tabId) ??
-			(await browser.tabs.get(details.tabId).catch(() => undefined))?.windowId;
-	}
-	return isEnabled(scopeKey(windowId, incognito), incognito)
-		? config.proxySettings
-		: DIRECT;
+	const wId = await getTabWindow(details.tabId);
+	const sk = scopeKey(wId, incognito);
+	return isEnabled(sk, incognito) ? config.proxySettings : DIRECT;
 }
 
 /** Request ids we already answered; a repeated challenge means wrong credentials. */
@@ -107,11 +116,7 @@ function provideProxyCredentials(
 	details: browser.webRequest._OnAuthRequiredDetails,
 ): browser.webRequest.BlockingResponse | undefined {
 	const proxy = config.proxySettings;
-	if (
-		!details.isProxy ||
-		details.challenger.host !== proxy.host ||
-		details.challenger.port !== proxy.port
-	) {
+	if (!details.isProxy || details.challenger.host !== proxy.host || details.challenger.port !== proxy.port) {
 		return undefined;
 	}
 	if (answeredAuth.has(details.requestId)) {
@@ -135,7 +140,7 @@ browser.browserAction.onClicked.addListener(async (tab) => {
 		return;
 	}
 	const incognito = tab.incognito;
-	const key = scopeKey(tab.windowId, incognito);
+	const key = scopeKey(windowId(tab.windowId), incognito);
 	await setEnabled(key, !isEnabled(key, incognito));
 	await updateAllButtons();
 });
@@ -148,18 +153,20 @@ browser.storage.onChanged.addListener((_changes, area) => {
 });
 
 browser.windows.onCreated.addListener((window) => {
-	if (window.id === undefined) {
+	const wId = windowId(window.id);
+	if (wId === undefined) {
 		return;
 	}
 	if (window.incognito) {
-		privateWindows.add(window.id);
+		privateWindows.add(wId);
 	}
-	void updateButton(window.id, window.incognito);
+	void updateButton(wId, window.incognito);
 });
 
-browser.windows.onRemoved.addListener((windowId) => {
-	scopedState.delete(windowId);
-	privateWindows.delete(windowId);
+browser.windows.onRemoved.addListener((id) => {
+	const wId = windowId(id);
+	scopedState.delete(wId);
+	privateWindows.delete(wId);
 	if (privateWindows.size === 0) {
 		// next private session starts with the proxy auto-enabled again
 		scopedState.delete("private");
@@ -168,11 +175,11 @@ browser.windows.onRemoved.addListener((windowId) => {
 
 browser.tabs.onCreated.addListener((tab) => {
 	if (tab.id !== undefined && tab.windowId !== undefined) {
-		tabWindows.set(tab.id, tab.windowId);
+		tabWindows.set(tab.id, windowId(tab.windowId));
 	}
 });
 browser.tabs.onAttached.addListener((tabId, info) => {
-	tabWindows.set(tabId, info.newWindowId);
+	tabWindows.set(tabId, windowId(info.newWindowId));
 });
 browser.tabs.onRemoved.addListener((tabId) => {
 	tabWindows.delete(tabId);
@@ -182,11 +189,7 @@ browser.proxy.onRequest.addListener(proxyFor, { urls: ["<all_urls>"] });
 browser.proxy.onError.addListener((error) => {
 	console.error(`Proxy error: ${error.message}`);
 });
-browser.webRequest.onAuthRequired.addListener(
-	provideProxyCredentials,
-	{ urls: ["<all_urls>"] },
-	["blocking"],
-);
+browser.webRequest.onAuthRequired.addListener(provideProxyCredentials, { urls: ["<all_urls>"] }, ["blocking"]);
 browser.webRequest.onCompleted.addListener(forgetRequest, {
 	urls: ["<all_urls>"],
 });
@@ -195,18 +198,16 @@ browser.webRequest.onErrorOccurred.addListener(forgetRequest, {
 });
 
 void (async () => {
-	const [windows, tabs] = await Promise.all([
-		browser.windows.getAll(),
-		browser.tabs.query({}),
-	]);
+	const [windows, tabs] = await Promise.all([browser.windows.getAll(), browser.tabs.query({})]);
 	for (const window of windows) {
-		if (window.incognito && window.id !== undefined) {
-			privateWindows.add(window.id);
+		const wId = windowId(window.id);
+		if (window.incognito && wId !== undefined) {
+			privateWindows.add(wId);
 		}
 	}
 	for (const tab of tabs) {
 		if (tab.id !== undefined && tab.windowId !== undefined) {
-			tabWindows.set(tab.id, tab.windowId);
+			tabWindows.set(tab.id, windowId(tab.windowId));
 		}
 	}
 	await ready;

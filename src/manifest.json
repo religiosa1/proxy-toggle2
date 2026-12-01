@@ -8,13 +8,7 @@
 		"48": "icons/proxy-off.svg",
 		"96": "icons/proxy-off.svg"
 	},
-	"permissions": [
-		"storage",
-		"proxy",
-		"<all_urls>",
-		"webRequest",
-		"webRequestBlocking"
-	],
+	"permissions": ["storage", "proxy", "<all_urls>", "webRequest", "webRequestBlocking"],
 	"browser_action": {
 		"default_icon": "icons/proxy-off.svg",
 		"default_title": "Proxy Toggle 2",
