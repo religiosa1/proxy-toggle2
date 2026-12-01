@@ -1,0 +1,46 @@
+{
+	"manifest_version": 2,
+	"name": "Proxy Toggle 2",
+	"version": "1.0.0",
+	"description": "Toggle between direct connection and a proxy server, globally or per window. Can enable the proxy automatically in private windows.",
+	"homepage_url": "https://github.com/religiosa1/proxy-toggle2",
+	"icons": {
+		"48": "icons/proxy-off.svg",
+		"96": "icons/proxy-off.svg"
+	},
+	"permissions": [
+		"storage",
+		"proxy",
+		"<all_urls>",
+		"webRequest",
+		"webRequestBlocking"
+	],
+	"browser_action": {
+		"default_icon": "icons/proxy-off.svg",
+		"default_title": "Proxy Toggle 2",
+		"default_area": "navbar"
+	},
+	"commands": {
+		"_execute_browser_action": {
+			"suggested_key": {
+				"default": "Alt+Shift+P"
+			},
+			"description": "Toggle proxy on/off"
+		}
+	},
+	"background": {
+		"scripts": ["background.js"]
+	},
+	"options_ui": {
+		"page": "settings.html"
+	},
+	"browser_specific_settings": {
+		"gecko": {
+			"id": "proxy-toggle2@religiosa1",
+			"strict_min_version": "140.0",
+			"data_collection_permissions": {
+				"required": ["none"]
+			}
+		}
+	}
+}

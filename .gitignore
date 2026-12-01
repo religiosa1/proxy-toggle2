@@ -1,0 +1,5 @@
+node_modules/
+dist/
+web-ext-artifacts/
+# original upstream copy, kept locally for comparison only
+proxy_toggle/

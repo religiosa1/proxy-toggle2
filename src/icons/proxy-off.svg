@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+	<title>Proxy off</title>
+	<style>svg { fill: #15141a; } @media (prefers-color-scheme: dark) { svg { fill: #fbfbfe; } }</style>
+	<circle cx="70" cy="250" r="60" />
+	<rect x="40" y="240" width="430" height="20" />
+	<circle cx="430" cy="250" r="60" />
+</svg>

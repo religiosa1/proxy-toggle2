@@ -1,0 +1,30 @@
+{
+	"name": "proxy-toggle2",
+	"version": "1.0.0",
+	"description": "Firefox extension: toggle between direct connection and a proxy, globally or per window",
+	"scripts": {
+		"build": "rm -rf dist && esbuild src/background.ts src/settings.ts --bundle --target=firefox140 --outdir=dist && cp src/manifest.json src/settings.html src/settings.css dist/ && cp -r src/icons dist/",
+		"typecheck": "tsc",
+		"test": "node --test test/",
+		"lint": "biome check && npm run build && web-ext lint --source-dir dist",
+		"format": "biome check --write",
+		"start": "npm run build && web-ext run --source-dir dist",
+		"package": "npm run build && web-ext build --source-dir dist --overwrite-dest"
+	},
+	"author": "Viacheslav Azarov <public@religiosa.dev>",
+	"license": "MIT",
+	"type": "module",
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.9",
+		"@types/firefox-webext-browser": "^143.0.1",
+		"@types/node": "^26.6.11",
+		"esbuild": "^0.28.2",
+		"typescript": "^7.0.2",
+		"web-ext": "^10.8.0"
+	},
+	"private": true,
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/religiosa1/proxy-toggle2.git"
+	}
+}
