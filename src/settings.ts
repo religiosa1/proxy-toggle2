@@ -30,7 +30,13 @@ function isSocks(): boolean {
 
 async function updateDependentFields(): Promise<void> {
 	dnsRow.hidden = !isSocks();
-	fields.autoPrivate.disabled = fields.scope.value === "global";
+	const autoPrivateDisabled = fields.scope.value === "global";
+	fields.autoPrivate.disabled = autoPrivateDisabled;
+	const autoPrivateTitle = autoPrivateDisabled ? 'Not available when the toggle applies to "All windows"' : "";
+	// label too: disabled controls may not show tooltips
+	for (const el of [fields.autoPrivate, ...(fields.autoPrivate.labels ?? [])]) {
+		el.title = autoPrivateTitle;
+	}
 	// split and window scopes only matter for private windows, which need private-window access
 	privateWarning.hidden = fields.scope.value === "global" || (await browser.extension.isAllowedIncognitoAccess());
 }

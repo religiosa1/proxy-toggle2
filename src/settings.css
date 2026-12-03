@@ -32,3 +32,6 @@
 	font-size: 10pt;
 	color: light-dark(#a4000f, #ff9aa2);
 }
+.configtable tr:has(input:disabled) label {
+	color: GrayText;
+}
