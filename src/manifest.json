@@ -2,7 +2,7 @@
 	"manifest_version": 2,
 	"name": "Proxy Toggle 2",
 	"version": "2.0.0",
-	"description": "Toggle between direct connection and a proxy server, globally or per window. Can enable the proxy automatically in private windows.",
+	"description": "Toggle between direct connection and a proxy server, globally or per window.",
 	"homepage_url": "https://github.com/religiosa1/proxy-toggle2",
 	"icons": {
 		"48": "icons/proxy-off.svg",
