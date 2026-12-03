@@ -31,11 +31,15 @@ function isSocks(): boolean {
 async function updateDependentFields(): Promise<void> {
 	dnsRow.hidden = !isSocks();
 	fields.autoPrivate.disabled = fields.scope.value === "global";
-	privateWarning.hidden =
-		fields.autoPrivate.disabled || !fields.autoPrivate.checked || (await browser.extension.isAllowedIncognitoAccess());
+	// split and window scopes only matter for private windows, which need private-window access
+	privateWarning.hidden = fields.scope.value === "global" || (await browser.extension.isAllowedIncognitoAccess());
 }
 
 async function save(): Promise<void> {
+	// max/min on inputs only drive validation, valueAsNumber happily returns 99999
+	if (!form.reportValidity()) {
+		return;
+	}
 	const type = fields.type.value;
 	const scope = fields.scope.value;
 	const config: Omit<Config, "enabled"> = {

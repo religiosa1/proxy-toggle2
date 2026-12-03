@@ -41,7 +41,7 @@ Changes on top of Proxy Toggle 1.2.1.
 - Local host detection missed `[::1]`, IPv4 and IPv6 link-local, IPv6 unique local and IPv4-mapped
   IPv6 addresses.
 - Requests made right after browser start could go direct before settings were loaded.
-- Proxy port was stored as a string.
+- Proxy port was stored as a string, and out-of-range ports were saved.
 - Proxy credentials could be sent to any proxy asking for them, not only the configured one.
 
 [2.0.0]: https://github.com/religiosa1/proxy-toggle2/releases/tag/v2.0.0

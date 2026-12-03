@@ -20,8 +20,8 @@ See the full list of changes in the [CHANGELOG](https://github.com/religiosa1/pr
 
 ## Features
 
-- HTTP, HTTPS, SOCKS4 and SOCKS5 proxies, with optional authentication (HTTP/HTTPS only: Firefox
-  doesn't ask extensions for SOCKS credentials) and remote DNS for SOCKS.
+- HTTP, HTTPS, SOCKS4 and SOCKS5 proxies, with optional username/password authentication (all but SOCKS4)
+  and remote DNS for SOCKS.
 - Toggle scope: all windows (as in the original), regular and private windows separately, or each window
   separately.
 - Enable the proxy by default in private windows, while regular windows stay direct (not available with the
