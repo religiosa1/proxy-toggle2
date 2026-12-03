@@ -24,7 +24,7 @@ Changes on top of Proxy Toggle 1.2.1.
 ### Changed
 
 - New extension ID: it installs alongside Proxy Toggle and doesn't share its settings.
-- Requires Firefox 140 or newer.
+- Requires Firefox 142 or newer.
 - Default shortcut changed from `Ctrl+Shift+Y` (conflicts with Firefox Downloads) to `Alt+Shift+P`.
 - Clicking the button with no proxy configured opens the settings instead of toggling.
 - Button is placed on the toolbar by default instead of the extensions menu.

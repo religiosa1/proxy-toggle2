@@ -100,6 +100,9 @@ async function proxyFor(details: browser.proxy._OnRequestDetails): Promise<Proxy
 	if (config.skipLocal && isLocalHost(new URL(details.url).hostname)) {
 		return DIRECT;
 	}
+	if (!isConfigured(config.proxySettings)) {
+		return DIRECT;
+	}
 	const incognito = details.incognito ?? false;
 	const wId = await getTabWindow(details.tabId);
 	return shouldProxy(config, toggleState, wId, incognito) ? config.proxySettings : DIRECT;
@@ -157,7 +160,7 @@ browser.windows.onCreated.addListener((window) => {
 	if (window.incognito) {
 		privateWindows.add(wId);
 	}
-	void updateButton(wId, window.incognito);
+	void ready.then(() => updateButton(wId, window.incognito));
 });
 
 browser.windows.onRemoved.addListener((id) => {
