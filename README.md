@@ -34,7 +34,7 @@ See the full list of changes in the [CHANGELOG](https://github.com/religiosa1/pr
 
 ## Development
 
-Requires Node.js 22.18 or newer.
+Requires Node.js 26 (see `.nvmrc`).
 
 ```sh
 npm ci
